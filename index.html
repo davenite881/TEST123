@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Rezeptgalerie – Moderne Küche in Echtzeit</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Poppins', sans-serif;
+        }
+
+        /* Modernes UI – Glasiger Hover-Effekt */
+        .ui-overlay {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            right: 30px;
+            background: rgba(20, 20, 28, 0.75);
+            backdrop-filter: blur(16px);
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+            transition: all 0.3s cubic-bezier(0.2,0.9,0.4,1.1);
+            z-index: 20;
+            pointer-events: none;
+            font-weight: 500;
+        }
+
+        .ui-overlay h2 {
+            margin: 0 0 6px 0;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #FFF, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subhead {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-bottom: 1rem;
+            border-left: 3px solid #ff9f4a;
+            padding-left: 12px;
+        }
+
+        .recipe-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .ingredients-box, .instructions-box {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 1.5rem;
+            padding: 1rem 1.5rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .ingredients-box h3, .instructions-box h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ingredients-box ul {
+            margin: 0;
+            padding-left: 1.2rem;
+        }
+
+        .ingredients-box li {
+            margin: 6px 0;
+            line-height: 1.4;
+            font-size: 0.9rem;
+        }
+
+        .instructions-box p {
+            margin: 0;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: white;
+            font-family: monospace;
+            letter-spacing: 0.5px;
+            z-index: 20;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+
+        @media (max-width: 700px) {
+            .ui-overlay { padding: 1rem 1.2rem; bottom: 15px; left: 15px; right: 15px; }
+            .recipe-content { gap: 1rem; flex-direction: column; }
+            .ingredients-box, .instructions-box { padding: 0.8rem 1rem; }
+            .ui-overlay h2 { font-size: 1.4rem; }
+        }
+
+        /* kleines Hinweistooltip */
+        .hint {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 0.7rem;
+            color: #ccc;
+            pointer-events: none;
+            z-index: 20;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="badge">🍽️ 3D KULINARISCHE WELT | DREHEN & ZOOMEN</div>
+    <div class="ui-overlay" id="recipeUI">
+        <h2 id="recipeTitle">Pasta Primavera</h2>
+        <div class="subhead">✨ Frische Zutaten · Sommerlicher Genuss</div>
+        <div class="recipe-content">
+            <div class="ingredients-box">
+                <h3>📜 Zutaten</h3>
+                <ul id="ingredientsList">
+                    <li>200g Pasta (z.B. Fusilli)</li>
+                    <li>1 Zucchini</li>
+                    <li>100g Cherrytomaten</li>
+                    <li>2 EL Olivenöl</li>
+                    <li>Parmesan & Basilikum</li>
+                </ul>
+            </div>
+            <div class="instructions-box">
+                <h3>👩‍🍳 Zubereitung</h3>
+                <p id="instructionsText">Pasta kochen. Gemüse anbraten, vermengen, mit Parmesan und frischem Basilikum servieren. Einfach, schnell & himmlisch!</p>
+            </div>
+        </div>
+    </div>
+    <div class="hint">🖱️ Maus ziehen → Kamera drehen | Rechtsklick → schwenken | Scrollen → Zoom</div>
+
+    <!-- Importiere Three.js Kern & Erweiterungen -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- Setup Szene, Kamera, Renderer ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050b1a);
+        scene.fog = new THREE.FogExp2(0x050b1a, 0.008); // leichter Nebel für Tiefe
+
+        // Kamera: Perspektive mit schönem Winkel
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(4, 3, 6);
+        camera.lookAt(0, 0.5, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; // realistische Schatten
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // CSS2DRenderer für realistische Beschriftungen / Tags
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // --- Controls für Interaktivität (modern) ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;      // Trägheit
+        controls.dampingFactor = 0.05;
+        controls.rotateSpeed = 1.2;
+        controls.zoomSpeed = 1.2;
+        controls.panSpeed = 0.8;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        controls.target.set(0, 1.2, 0);
+        
+        // --- Beleuchtung für fotorealistischen Glanz ---
+        // Ambient Licht
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        // Hauptlicht - weiches Richtungslicht
+        const mainLight = new THREE.DirectionalLight(0xfff5e0, 1.2);
+        mainLight.position.set(4, 8, 3);
+        mainLight.castShadow = true;
+        mainLight.receiveShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        mainLight.shadow.camera.near = 0.5;
+        mainLight.shadow.camera.far = 10;
+        mainLight.shadow.camera.left = -5;
+        mainLight.shadow.camera.right = 5;
+        mainLight.shadow.camera.top = 5;
+        mainLight.shadow.camera.bottom = -5;
+        scene.add(mainLight);
+        
+        // Fülllicht von unten mit warmer Note
+        const fillLight = new THREE.PointLight(0xcc9966, 0.5);
+        fillLight.position.set(0, -1, 1);
+        scene.add(fillLight);
+        
+        // Hintergrundakzent - blaues Gegenlicht
+        const backLight = new THREE.PointLight(0x6688aa, 0.4);
+        backLight.position.set(-2, 2, -3);
+        scene.add(backLight);
+        
+        // dynamisches Randlicht für Highlights
+        const rimLight = new THREE.PointLight(0xffaa66, 0.6);
+        rimLight.position.set(1.5, 2.5, -2);
+        scene.add(rimLight);
+        
+        // Kleine Lichter um die Teller herum (Atmosphäre)
+        const accentLight = new THREE.PointLight(0xffaa77, 0.4);
+        accentLight.position.set(1, 1.2, 1.5);
+        scene.add(accentLight);
+        
+        // --- Hilfsebene / Boden (dezent reflektierend) ---
+        const gridHelper = new THREE.GridHelper(12, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -0.4;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.35;
+        scene.add(gridHelper);
+        
+        // Glatter, schwebender Schattenboden (Transparent)
+        const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.4, color: 0x000000, transparent: true, side: THREE.DoubleSide });
+        const shadowReceiver = new THREE.Mesh(
+            new THREE.PlaneGeometry(7, 7),
+            shadowPlaneMat
+        );
+        shadowReceiver.rotation.x = -Math.PI / 2;
+        shadowReceiver.position.y = -0.38;
+        shadowReceiver.receiveShadow = true;
+        scene.add(shadowReceiver);
+        
+        // --- Rezeptdaten: realistische Bilder (Texturen) + 3D Objekte ---
+        // Jedes Rezept: name, bildURL, zutaten, anleitung, position, farbakzent, modell (custom shape)
+        const recipes = [
+            {
+                id: 0,
+                name: "🍝 Pasta Primavera",
+                imgUrl: "https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=500&auto=format", // frische Pasta
+                ingredients: ["200g Pasta (Fusilli/Penne)", "1 Zucchini (feine Streifen)", "100g Cherrytomaten", "2 EL Olivenöl", "Knoblauchzehe", "Parmesan, Basilikum"],
+                instruction: "Pasta in Salzwasser bissfest kochen. Zucchini und Tomaten in Olivenöl anbraten, Knoblauch dazu. Pasta untermischen, mit Parmesan & Basilikum toppen. Perfekt für den Sommer!",
+                color: 0xd4af37,
+                position: [-1.2, 0.1, -0.8]
+            },
+            {
+                id: 1,
+                name: "🥑 Avocado Toast",
+                imgUrl: "https://images.unsplash.com/photo-1588137378633-dea1336ce1e2?w=500&auto=format",
+                ingredients: ["2 Scheiben Sauerteigbrot", "1 reife Avocado", "Saft 1/2 Zitrone", "Chili-Flocken", "Radieschen & Kresse"],
+                instruction: "Brot rösten. Avocado zerdrücken, mit Zitrone & Salz würzen. Auf Brot streichen, mit Chili, Radieschen und Kresse garnieren. Cremiger Genuss!",
+                color: 0x7cb342,
+                position: [1.4, 0.15, -0.5]
+            },
+            {
+                id: 2,
+                name: "🍓 Beeren-Parfait",
+                imgUrl: "https://images.unsplash.com/photo-1488477181946-6428a0291b9b?w=500&auto=format",
+                ingredients: ["200g gemischte Beeren", "150g Joghurt (griechisch)", "2 EL Honig", "50g Granola", "Minze"],
+                instruction: "Joghurt mit Honig verrühren. Abwechselnd mit Beeren und Granola in Gläser schichten. Mit Minze dekorieren. Fruchtig, knusprig, leicht!",
+                color: 0xe91e63,
+                position: [-0.2, 0.2, 1.5]
+            }
+        ];
+        
+        // --- Hochwertige Texturen aus echten Fotos laden (realistisch) ---
+        // Für jedes Rezept: 3D-Quadrat (Bildtafel) + dahinter schwebender Teller / Basis
+        const recipeMeshes = [];
+        
+        // Hilfsfunktion: Bildtafel erstellen mit realistischer Fototextur
+        function createImagePlane(imgUrl, width = 1.6, height = 1.2, borderRadius = 0.12) {
+            return new Promise((resolve) => {
+                const texture = new THREE.TextureLoader().load(imgUrl, (tex) => {
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.anisotropy = 16;
+                    resolve(tex);
+                }, undefined, (err) => {
+                    console.warn("Fehler beim Laden, Fallback", err);
+                    // Fallback: generische Farbe
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#3a2c1f';
+                    ctx.fillRect(0,0,512,512);
+                    ctx.fillStyle = '#ffaa66';
+                    ctx.font = 'Bold 28px Inter';
+                    ctx.fillText("🍽️", 200, 270);
+                    const fallbackTex = new THREE.CanvasTexture(canvas);
+                    resolve(fallbackTex);
+                });
+            });
+        }
+        
+        // Helper: Runde Ecken Mesh (ShapeGeometry für gerenderte Rahmen - optional, für Modernität verwenden wir plane + Rahmen)
+        async function buildRecipeCard(recipe, index) {
+            const texture = await createImagePlane(recipe.imgUrl);
+            const material = new THREE.MeshStandardMaterial({ 
+                map: texture, 
+                roughness: 0.25, 
+                metalness: 0.05,
+                emissive: 0x000000,
+                side: THREE.DoubleSide
+            });
+            const planeGeo = new THREE.PlaneGeometry(1.6, 1.2);
+            const imagePlane = new THREE.Mesh(planeGeo, material);
+            imagePlane.castShadow = true;
+            imagePlane.receiveShadow = false;
+            
+            // Elegante schwarze Umrandung (Tiefe)
+            const borderMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.3 });
+            const borderGeo = new THREE.BoxGeometry(1.64, 1.24, 0.05);
+            const borderFrame = new THREE.Mesh(borderGeo, borderMat);
+            borderFrame.position.z = -0.03;
+            borderFrame.castShadow = true;
+            imagePlane.add(borderFrame);
+            
+            // schwebende Basisplatte (Telleroptik)
+            const plateMat = new THREE.MeshStandardMaterial({ color: recipe.color, roughness: 0.2, metalness: 0.4 });
+            const plateGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.08, 32);
+            const plate = new THREE.Mesh(plateGeo, plateMat);
+            plate.position.y = -0.65;
+            plate.castShadow = true;
+            plate.receiveShadow = true;
+            imagePlane.add(plate);
+            
+            // dekorative kleine Kugeln / Beerenobst (je nach Rezept)
+            if (recipe.id === 2) {
+                const berryMat = new THREE.MeshStandardMaterial({ color: 0xdc143c, emissive: 0x330000 });
+                for (let i = 0; i < 5; i++) {
+                    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16), berryMat);
+                    berry.position.set(-0.5 + i * 0.25, -0.45, 0.2);
+                    berry.castShadow = true;
+                    imagePlane.add(berry);
+                }
+            }
+            if (recipe.id === 0) {
+                const herbMat = new THREE.MeshStandardMaterial({ color: 0x6b8e23 });
+                const basil = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 8), herbMat);
+                basil.position.set(0.65, -0.55, 0.15);
+                imagePlane.add(basil);
+            }
+            
+            imagePlane.position.set(recipe.position[0], recipe.position[1] + 0.4, recipe.position[2]);
+            scene.add(imagePlane);
+            
+            // CSS2D Namenstext schwebend über dem Bild
+            const nameDiv = document.createElement('div');
+            nameDiv.textContent = recipe.name;
+            nameDiv.style.backgroundColor = 'rgba(0,0,0,0.7)';
+            nameDiv.style.color = 'white';
+            nameDiv.style.padding = '6px 14px';
+            nameDiv.style.borderRadius = '40px';
+            nameDiv.style.fontSize = '0.9rem';
+            nameDiv.style.fontWeight = '600';
+            nameDiv.style.backdropFilter = 'blur(8px)';
+            nameDiv.style.border = '1px solid rgba(255,215,0,0.5)';
+            nameDiv.style.fontFamily = "'Inter', system-ui";
+            nameDiv.style.whiteSpace = 'nowrap';
+            const labelObj = new CSS2DObject(nameDiv);
+            labelObj.position.set(recipe.position[0], recipe.position[1] + 1.05, recipe.position[2]);
+            scene.add(labelObj);
+            
+            return { mesh: imagePlane, label: labelObj, recipeData: recipe };
+        }
+        
+        // Alle Karten asynchron laden und speichern
+        let cards = [];
+        async function loadAllRecipes() {
+            for (let i = 0; i < recipes.length; i++) {
+                const card = await buildRecipeCard(recipes[i], i);
+                cards.push(card);
+            }
+            // Nach dem Laden: Standardrezept anzeigen (erstes)
+            updateUIFromRecipe(recipes[0]);
+        }
+        
+        // --- UI aktualisieren basierend auf Rezept (mit Animation) ---
+        function updateUIFromRecipe(recipe) {
+            const titleEl = document.getElementById('recipeTitle');
+            const ingredientsListEl = document.getElementById('ingredientsList');
+            const instructionsEl = document.getElementById('instructionsText');
+            
+            if (titleEl) titleEl.innerHTML = recipe.name;
+            if (instructionsEl) instructionsEl.innerHTML = recipe.instruction;
+            if (ingredientsListEl) {
+                ingredientsListEl.innerHTML = recipe.ingredients.map(ing => `<li>🍴 ${ing}</li>`).join('');
+            }
+            
+            // Leichter visueller Effekt auf dem Panel
+            const panel = document.querySelector('.ui-overlay');
+            panel.style.transform = 'scale(1.01)';
+            setTimeout(() => { if(panel) panel.style.transform = 'scale(1)'; }, 200);
+        }
+        
+        // Raycaster für Interaktion: Klick auf die 3D Bilder -> Rezept wechseln
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        
+        window.addEventListener('click', (event) => {
+            // Mauskoordinaten normalisieren
+            mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(cards.map(c => c.mesh), true);
+            if (intersects.length > 0) {
+                let hit = intersects[0].object;
+                while (hit && !cards.find(c => c.mesh === hit)) {
+                    hit = hit.parent;
+                    if (hit && cards.find(c => c.mesh === hit)) break;
+                }
+                const foundCard = cards.find(c => c.mesh === hit);
+                if (foundCard) {
+                    updateUIFromRecipe(foundCard.recipeData);
+                    // Leichter Kamera-Fokus? sanfte Bewegung optional
+                    // pulsierendes Highlight
+                    const originalEmissive = foundCard.mesh.material?.emissiveIntensity;
+                    if (foundCard.mesh.material) {
+                        foundCard.mesh.material.emissiveIntensity = 0.3;
+                        setTimeout(() => { if(foundCard.mesh.material) foundCard.mesh.material.emissiveIntensity = 0; }, 300);
+                    }
+                }
+            }
+        });
+        
+        // --- Hintergrund: schwebende Partikel (moderner Touch) ---
+        const particleCount = 600;
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 30;
+            particlePositions[i*3+1] = (Math.random() - 0.5) * 12;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 20 - 8;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.05, transparent: true, opacity: 0.4 });
+        const particles = new THREE.Points(particlesGeometry, particleMat);
+        scene.add(particles);
+        
+        // zusätzliche Atmosphäre: weiches Nebellicht
+        const ambientGlow = new THREE.AmbientLight(0x332a44, 0.35);
+        scene.add(ambientGlow);
+        
+        // --- Kameraeffekt: kleine schwebende Küchenkräuter (optional) minimale Animation ---
+        const floatingSpices = [];
+        for (let i = 0; i < 30; i++) {
+            const spice = new THREE.Mesh(
+                new THREE.SphereGeometry(0.03, 6),
+                new THREE.MeshStandardMaterial({ color: 0xcfa15c, emissive: 0x331c00 })
+            );
+            spice.position.set((Math.random() - 0.5) * 5, Math.random() * 2.5, (Math.random() - 0.5) * 4);
+            spice.castShadow = false;
+            scene.add(spice);
+            floatingSpices.push(spice);
+        }
+        
+        // --- Animation Loop ---
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.008;
+            
+            // Leichte Animation der Partikel und schwebende Gewürze
+            particles.rotation.y = time * 0.03;
+            particles.rotation.x = Math.sin(time * 0.1) * 0.1;
+            
+            floatingSpices.forEach((sp, idx) => {
+                sp.position.y += Math.sin(time * 1.5 + idx) * 0.002;
+                sp.position.x += Math.cos(time * 0.9 + idx) * 0.001;
+            });
+            
+            // Sanfte Lichtbewegung für realistischere Stimmung
+            rimLight.position.x = 1.8 + Math.sin(time * 0.7) * 0.3;
+            accentLight.intensity = 0.45 + Math.sin(time * 1.2) * 0.1;
+            
+            // Controls und Rendering
+            controls.update(); // nur wenn damping/enabled
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        
+        // Starte Ladeprozess und dann Animation
+        loadAllRecipes().then(() => {
+            animate();
+            // kleines Intro: Kamera schwenkt sanft (einmalig)
+            let startTime = Date.now();
+            function introPan() {
+                if (Date.now() - startTime < 2000) {
+                    camera.position.x += (2.5 - camera.position.x) * 0.02;
+                    camera.position.y += (2.2 - camera.position.y) * 0.02;
+                    controls.target.lerp(new THREE.Vector3(0, 0.8, 0), 0.05);
+                    requestAnimationFrame(introPan);
+                } else {
+                    controls.target.set(0, 1.0, 0);
+                }
+            }
+            introPan();
+        }).catch(e => console.warn(e));
+        
+        // Resize Handler
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Kleiner Hinweis im Konsolenstil
+        console.log('🚀 3D Rezeptgalerie geladen – Klicke auf ein Gericht für Zutaten & Anleitung!');
+    </script>
+</body>
+</html>
